@@ -26,12 +26,41 @@
     }, { passive: true, capture: true });
 
     function getModel() {
-        try {
-            return window.TradingViewApi._activeChartWidgetWV.value()._chartWidget.model().model();
-        } catch (e) {
-            return null;
+    const tries = [
+        // Standard TradingView site
+        function (w) { return w.TradingViewApi._activeChartWidgetWV.value()._chartWidget.model().model(); },
+        // Embedded Charting Library: widget object exposes its inner window
+        function (w) { return w.tvWidget._innerWindow().TradingViewApi._activeChartWidgetWV.value()._chartWidget.model().model(); },
+        function (w) { return w.widget._innerWindow().TradingViewApi._activeChartWidgetWV.value()._chartWidget.model().model(); },
+        function (w) { return w.tvWidget.activeChart()._chartWidget.model().model(); }
+    ];
+
+    // Collect this window plus any same-origin iframes
+    const wins = [window];
+    document.querySelectorAll('iframe').forEach(function (f) {
+        try { if (f.contentWindow && f.contentWindow.document) wins.push(f.contentWindow); } catch (e) {}
+    });
+
+    for (const w of wins) {
+        for (const t of tries) {
+            try {
+                const m = t(w);
+                if (m && m.mainSeries) return m;
+            } catch (e) {}
         }
+        // Last resort: find any global holding a widget with _innerWindow()
+        try {
+            for (const k of Object.keys(w)) {
+                const v = w[k];
+                if (v && typeof v._innerWindow === 'function') {
+                    const m = v._innerWindow().TradingViewApi._activeChartWidgetWV.value()._chartWidget.model().model();
+                    if (m && m.mainSeries) return m;
+                }
+            }
+        } catch (e) {}
     }
+    return null;
+}
 
     function formatPrice(series, price) {
         let out = null;
