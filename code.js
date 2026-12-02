@@ -70,17 +70,19 @@
     }
 
     function getCursorPrice(model, series, canvas) {
-        try {
-            const ch = model.crossHairSource();
-            if (ch && typeof ch.price === 'number' && isFinite(ch.price)) return ch.price;
-        } catch (e) {}
+    try {
+        const ch = model.crossHairSource();
+        if (ch && typeof ch.price === 'number' && isFinite(ch.price)) return ch.price;
+    } catch (e) {}
+    if (canvas) {
         try {
             const y = mouseY - canvas.getBoundingClientRect().top;
             const p = series.priceScale().coordinateToPrice(y, series.firstValue());
             if (isFinite(p)) return p;
         } catch (e) {}
-        return null;
     }
+    return null;
+}
 
     function toolName(s) {
         return s.toolname || (s.constructor && s.constructor.name) || '';
@@ -176,24 +178,25 @@
 
     // mode: 'pos' = Entry/TP/SL, 'fib' = Fib level, 'raw' = exact cursor price
     function resolve(mode) {
-        const model = getModel();
-        if (!model) return null;
+    const model = getModel();
+    if (!model) return { error: 'No chart API found in this frame (' + location.hostname + ')' };
 
-        const el = document.elementFromPoint(mouseX, mouseY);
-        const canvas = el && el.closest('canvas');
-        if (!canvas) return null;
+    const series = model.mainSeries();
+    const el = document.elementFromPoint(mouseX, mouseY);
+    const canvas = el && (el.closest('canvas') || (el.querySelector && el.querySelector('canvas')));
 
-        const series = model.mainSeries();
-        const cursorPrice = getCursorPrice(model, series, canvas);
-        if (cursorPrice === null) return null;
-
-        if (mode === 'pos' || mode === 'fib') {
-            const levels = mode === 'pos' ? getPositionLevels(model, series) : getFibLevels(model);
-            const hit = nearest(levels, cursorPrice, series);
-            if (hit) return { text: formatPrice(series, hit.price), label: hit.label };
-        }
-        return { text: formatPrice(series, cursorPrice), label: 'Price' };
+    const cursorPrice = getCursorPrice(model, series, canvas);
+    if (cursorPrice === null) {
+        return { error: 'Chart found, but no cursor price. Element under mouse: ' + (el ? el.tagName : 'none') };
     }
+
+    if (mode === 'pos' || mode === 'fib') {
+        const levels = mode === 'pos' ? getPositionLevels(model, series) : getFibLevels(model);
+        const hit = nearest(levels, cursorPrice, series);
+        if (hit) return { text: formatPrice(series, hit.price), label: hit.label };
+    }
+    return { text: formatPrice(series, cursorPrice), label: 'Price' };
+}
 
     function copyText(text) {
         return navigator.clipboard.writeText(text).catch(function () {
@@ -209,15 +212,15 @@
     }
 
     function doCopy(mode) {
-        const r = resolve(mode);
-        if (!r) {
-            showToast('Hover over the chart first.');
-            return;
-        }
-        copyText(r.text)
-            .then(() => showToast(r.label + ' copied: ' + r.text))
-            .catch(() => showToast('Clipboard blocked. Click the page once and retry.'));
+    const r = resolve(mode);
+    if (!r || r.error) {
+        showToast(r ? r.error : 'Unknown error');
+        return;
     }
+    copyText(r.text)
+        .then(() => showToast(r.label + ' copied: ' + r.text))
+        .catch(() => showToast('Clipboard blocked. Click the page once and retry.'));
+}
 
     const KEY_MODES = { KeyQ: 'pos', KeyW: 'fib', KeyE: 'raw' };
     let altComboUsed = false;
