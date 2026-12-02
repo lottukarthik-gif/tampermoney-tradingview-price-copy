@@ -15,6 +15,8 @@
 
     // Include the entry price as a snap target for Alt+Q
     const INCLUDE_ENTRY = true;
+    // Decimal places for copied prices on Vela
+    const DECIMALS = 2;
     // Only snap if the level is within this % of the cursor price. Infinity = always snap to nearest.
     const SNAP_MAX_PCT = Infinity;
     // Used on Vela if the fib's own level list can't be read
@@ -273,14 +275,7 @@
         return {
             cursor: function () { return vela.price; },
             fmt: function (p) {
-                try {
-                    const s = chart.i18n.format.price(p);
-                    if (typeof s === 'string') {
-                        const c = s.replace(/[,\s]/g, '');
-                        if (/^-?\d+(\.\d+)?$/.test(c)) return c;
-                    }
-                } catch (e) {}
-                return String(parseFloat(p.toFixed(8)));
+            return p.toFixed(DECIMALS);
             },
             fib: function () { return velaFib(chart); },
             pos: function () { return velaPos(chart); }
