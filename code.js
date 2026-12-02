@@ -4,6 +4,7 @@
 // @version      8.0
 // @description  Alt+Q = nearest Entry/TP/SL. Alt+W = nearest Fib level. Alt+E = raw price.
 // @author       You
+// @match        https://vela.luxalgo.com/*
 // @match        https://www.tradingview.com/*
 // @run-at       document-idle
 // @grant        none
